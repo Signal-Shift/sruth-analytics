@@ -1,0 +1,47 @@
+server:
+  port: ${SERVER_PORT:8083}
+
+spring:
+  application:
+    name: alert-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/irish_energy}
+    username: ${SPRING_DATASOURCE_USERNAME:energy}
+    password: ${SPRING_DATASOURCE_PASSWORD:energy}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: false
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: alert-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: ie.sruth.analytics.common.domain
+        spring.json.value.default.type: ie.sruth.analytics.common.domain.EnergyReading
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
+
+alert:
+  region: ${ALERT_REGION:ROI}
+  renewable-threshold: ${ALERT_RENEWABLE_THRESHOLD:30}
+  demand-threshold: ${ALERT_DEMAND_THRESHOLD:5000}
+  spike-percent: ${ALERT_SPIKE_PERCENT:15}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    ie.sruth.analytics: INFO

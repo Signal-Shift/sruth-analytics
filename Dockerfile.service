@@ -1,0 +1,32 @@
+# syntax=docker/dockerfile:1
+# Multi-stage Dockerfile for Spring Boot services
+# Build arg SERVICE_MODULE must be set (e.g. energy-ingest-service)
+
+ARG SERVICE_MODULE
+
+FROM maven:3.9.9-eclipse-temurin-21 AS build
+ARG SERVICE_MODULE
+WORKDIR /app
+
+# Copy POMs first for layer caching
+COPY pom.xml .
+COPY common/pom.xml common/
+COPY energy-ingest-service/pom.xml energy-ingest-service/
+COPY analytics-service/pom.xml analytics-service/
+COPY alert-service/pom.xml alert-service/
+COPY dashboard-api/pom.xml dashboard-api/
+
+COPY common common
+COPY ${SERVICE_MODULE} ${SERVICE_MODULE}
+
+# Use BuildKit cache mount — avoids slow/unreliable dependency:go-offline
+RUN --mount=type=cache,target=/root/.m2 \
+    mvn package -B -pl ${SERVICE_MODULE} -am -DskipTests
+
+FROM eclipse-temurin:21-jre-alpine
+RUN apk add --no-cache curl
+ARG SERVICE_MODULE
+WORKDIR /app
+COPY --from=build /app/${SERVICE_MODULE}/target/*.jar app.jar
+EXPOSE 8080
+ENTRYPOINT ["sh", "-c", "java -jar app.jar"]

@@ -1,0 +1,30 @@
+server:
+  port: ${SERVER_PORT:8081}
+
+spring:
+  application:
+    name: energy-ingest-service
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
+
+ingest:
+  poll-interval-ms: ${INGEST_POLL_INTERVAL_MS:300000}
+  region: ${INGEST_REGION:ROI}
+  area-delay-ms: 500
+  eirgrid:
+    base-url: ${INGEST_EIRGRID_BASE_URL:https://www.smartgriddashboard.com/DashboardService.svc}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    ie.sruth.analytics: INFO
